@@ -19,7 +19,210 @@ function typeClass(type: string): string {
     .replace(/[^a-z0-9_-]/g, "-");
 }
 
-/** Wraps custom CSS in a `<style>` scoped to the given attribute selector; `</style` is neutralised. */
+const isNameChar = (c: string): boolean =>
+  /[A-Za-z0-9_-]/.test(c) || c.charCodeAt(0) >= 0x80;
+const isHex = (c: string | undefined): boolean =>
+  c !== undefined && /^[0-9a-fA-F]$/.test(c);
+const isNewline = (c: string | undefined): boolean =>
+  c === "\n" || c === "\r" || c === "\f";
+const CSS_CLOSE: Record<string, string> = { "{": "}", "(": ")", "[": "]" };
+
+/** Reads a CSS name (with escapes) starting at `i`: raw text, decoded value and end index. */
+function readCssName(
+  src: string,
+  i: number,
+): { raw: string; value: string; end: number } {
+  const start = i;
+  let value = "";
+  while (i < src.length) {
+    const c = src[i]!;
+    if (c === "\\" && i + 1 < src.length && !isNewline(src[i + 1])) {
+      let j = i + 1;
+      if (isHex(src[j])) {
+        let hex = "";
+        while (hex.length < 6 && isHex(src[j])) hex += src[j++];
+        if (src[j] === " " || src[j] === "\t" || isNewline(src[j]))
+          j += src[j] === "\r" && src[j + 1] === "\n" ? 2 : 1;
+        const code = parseInt(hex, 16);
+        value +=
+          code === 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)
+            ? "�"
+            : String.fromCodePoint(code);
+      } else {
+        value += src[j];
+        j++;
+      }
+      i = j;
+    } else if (isNameChar(c)) {
+      value += c;
+      i++;
+    } else break;
+  }
+  return { raw: src.slice(start, i), value, end: i };
+}
+
+/**
+ * Makes custom CSS safe to embed inside `[attr="id"] { ... }` so it can never leave its scope rule:
+ * `<` is escaped (no `</style`), comments are removed, strings are always terminated, `{}` are
+ * balanced (stray closers dropped, unclosed blocks closed), braces inside `()`/`[]` and unquoted
+ * `url()` are dropped, and `@import` rules are removed. Nested rules / `@media` keep working.
+ */
+export function sanitizeScopedCss(css: string): string {
+  // "<" never needs to appear in CSS; escaping every one also neutralises "</style"
+  let src = css.replace(/</g, "\\3c ");
+  let prev: string;
+  do {
+    prev = src;
+    src = src.replace(/-->/g, "");
+  } while (src !== prev);
+
+  const n = src.length;
+  const stack: string[] = [];
+  let out = "";
+  let i = 0;
+
+  /** Reads a quoted string at `i`; the result is always terminated. */
+  const readString = (): string => {
+    const q = src[i]!;
+    let s = q;
+    i++;
+    while (i < n) {
+      const c = src[i]!;
+      if (c === q) {
+        i++;
+        return s + q;
+      }
+      if (isNewline(c)) return s + q; // unescaped newline ends the (bad) string in browsers too
+      if (c === "\\") {
+        if (i + 1 >= n) {
+          i++;
+          break;
+        }
+        const step = src[i + 1] === "\r" && src[i + 2] === "\n" ? 3 : 2;
+        s += src.slice(i, i + step);
+        i += step;
+        continue;
+      }
+      s += c;
+      i++;
+    }
+    return s + q;
+  };
+
+  /** Skips a comment at `i` (an unterminated comment runs to the end). */
+  const skipComment = (): void => {
+    const end = src.indexOf("*/", i + 2);
+    i = end === -1 ? n : end + 2;
+  };
+
+  while (i < n) {
+    const c = src[i]!;
+
+    if (c === "/" && src[i + 1] === "*") {
+      skipComment();
+      out += " ";
+      continue;
+    }
+    if (c === '"' || c === "'") {
+      out += readString();
+      continue;
+    }
+
+    if (c === "@") {
+      const name = readCssName(src, i + 1);
+      i = name.end;
+      if (name.value.toLowerCase() !== "import") {
+        out += "@" + name.raw;
+        continue;
+      }
+      // drop the whole @import rule: up to ";" (or a brace) at the same nesting level
+      let depth = 0;
+      while (i < n) {
+        const d = src[i]!;
+        if (d === "/" && src[i + 1] === "*") {
+          skipComment();
+          continue;
+        }
+        if (d === '"' || d === "'") {
+          readString();
+          continue;
+        }
+        if (d === "\\") {
+          i += 2;
+          continue;
+        }
+        if (d === "(" || d === "[") depth++;
+        else if ((d === ")" || d === "]") && depth > 0) depth--;
+        else if (depth === 0 && (d === "{" || d === "}")) break;
+        else if (depth === 0 && d === ";") {
+          i++;
+          break;
+        }
+        i++;
+      }
+      continue;
+    }
+
+    if (isNameChar(c) || (c === "\\" && i + 1 < n && !isNewline(src[i + 1]))) {
+      const name = readCssName(src, i);
+      out += name.raw;
+      i = name.end;
+      if (src[i] === "(" && name.value.toLowerCase() === "url") {
+        let j = i + 1;
+        while (j < n && /[ \t\n\r\f]/.test(src[j]!)) j++;
+        if (src[j] !== '"' && src[j] !== "'") {
+          // unquoted url token: ends at the first unescaped ")"; keep no braces/quotes/parens inside
+          out += "(";
+          i++;
+          while (i < n && src[i] !== ")") {
+            const d = src[i]!;
+            if (d === "\\" && i + 1 < n && !isNewline(src[i + 1])) {
+              out += src.slice(i, i + 2);
+              i += 2;
+              continue;
+            }
+            if (!/["'(){}\\]/.test(d)) out += d;
+            i++;
+          }
+          out += ")";
+          i++;
+        }
+      }
+      continue;
+    }
+
+    if (c === "\\") {
+      // a backslash before a newline (or at the end) is not an escape: drop it
+      i++;
+      continue;
+    }
+
+    const top = stack[stack.length - 1];
+    if (c === "{") {
+      // braces inside () / [] are dropped: they would not nest the way they look
+      if (top === undefined || top === "{") {
+        stack.push(c);
+        out += c;
+      }
+    } else if (c === "(" || c === "[") {
+      stack.push(c);
+      out += c;
+    } else if (c === "}" || c === ")" || c === "]") {
+      if (top !== undefined && CSS_CLOSE[top] === c) {
+        stack.pop();
+        out += c;
+      }
+    } else {
+      out += c;
+    }
+    i++;
+  }
+
+  while (stack.length) out += CSS_CLOSE[stack.pop()!];
+  return out;
+}
+
+/** Wraps custom CSS in a `<style>` scoped to the given attribute selector (see `sanitizeScopedCss`). */
 export function scopedStyle(
   attr: "data-section-id" | "data-block-id",
   id: string,
@@ -31,8 +234,8 @@ export function scopedStyle(
     /[^\w-]/g,
     (c) => `\\${c.codePointAt(0)!.toString(16)} `,
   );
-  // "<" never needs to appear in CSS; escaping every one also neutralises "</style"
-  const body = css.replace(/</g, "\\3c ").replace(/-->/g, "");
+  const body = sanitizeScopedCss(css);
+  if (!body.trim()) return "";
   return `<style>[${attr}="${safeId}"] { ${body} }</style>`;
 }
 
