@@ -1,6 +1,7 @@
 import type { PageDocument } from "../../core/types";
 import { DEVICE_WIDTHS, type EditorHost, type Selection } from "../types";
 import { h, htmlToElement, icon } from "../ui/dom";
+import { revealInCarousel } from "../../runtime/carousel";
 import { CanvasDnd } from "./dnd";
 import { Overlay } from "./overlay";
 
@@ -67,6 +68,8 @@ export class Canvas {
     d.listen(this.page, "mouseleave", () => this.overlay.setHover(null));
     d.listen(this.page, "load", () => this.overlay.schedule(), true);
     d.listen(this.page, "toggle", () => this.overlay.schedule(), true);
+    // inner scrollers (carousels) move blocks without resizing anything
+    d.listen(this.page, "scroll", () => this.overlay.schedule(), true);
     d.listen(this.el, "click", (e) => {
       if (e.target === this.el || e.target === this.stage)
         host.editor.select(null);
@@ -183,6 +186,8 @@ export class Canvas {
 
     if (r.bottom < c.top || r.top > c.bottom)
       el.scrollIntoView?.({ block: "center", behavior: "smooth" });
+    // a block on a carousel slide that is scrolled out of view
+    revealInCarousel(el);
   }
 
   hideIndicator(): void {

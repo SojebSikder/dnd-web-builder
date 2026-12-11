@@ -1,6 +1,7 @@
 import { resolveSettings, styleAttr } from "./fields";
 import { classNames, escapeAttr, escapeHtml, safeClassList } from "./html";
 import { sectionAcceptsBlocks, type Registry } from "./registry";
+import { upgradeSection } from "./upgrade";
 import type {
   BlockNode,
   DataRequest,
@@ -318,10 +319,12 @@ function renderBlocks(section: SectionNode, ctx: RenderContext): string {
 }
 
 function renderSectionWithContext(
-  section: SectionNode,
+  input: SectionNode,
   ctx: RenderContext,
 ): string {
-  if (!section || typeof section !== "object") return "";
+  if (!input || typeof input !== "object") return "";
+  // older nodes (e.g. settings that have since moved into blocks) render in their current shape
+  const section = upgradeSection(input, ctx.registry);
   const editor = ctx.mode === "editor";
   if (section.hidden && !editor) return "";
   const idAttr = escapeAttr(section.id);
@@ -402,35 +405,64 @@ export function renderDocument(
 }
 
 /** Data requests declared by one section (empty for hidden/unknown sections or on error). */
+function validRequests(reqs: unknown): DataRequest[] {
+  return Array.isArray(reqs)
+    ? reqs.filter(
+        (r): r is DataRequest =>
+          !!r && typeof r.key === "string" && typeof r.type === "string",
+      )
+    : [];
+}
+
+/**
+ * Data requests declared by one section and its blocks (empty for hidden/unknown sections).
+ * A section or block whose `data()` throws is logged and contributes nothing.
+ */
 export function sectionDataRequests(
-  section: SectionNode,
+  input: SectionNode,
   registry: Registry,
   globals: Record<string, unknown> = {},
 ): DataRequest[] {
-  if (!section || section.hidden) return [];
-  const def = registry.section(section.type);
-  if (!def || typeof def.data !== "function") return [];
+  if (!input || input.hidden) return [];
+  const def = registry.section(input.type);
+  if (!def) return [];
+  const section = upgradeSection(input, registry);
+  const out: DataRequest[] = [];
 
-  try {
-    const settings = resolveSettings(
-      def.schema,
-      def.defaults,
-      section.settings ?? {},
-    );
-    const reqs = def.data({ ...section, settings }, globals);
-    return Array.isArray(reqs)
-      ? reqs.filter(
-          (r): r is DataRequest =>
-            !!r && typeof r.key === "string" && typeof r.type === "string",
-        )
-      : [];
-  } catch (err) {
-    console.error(
-      `${LOG_PREFIX} Error collecting data for section "${section.type}" (${section.id})`,
-      err,
-    );
-    return [];
+  if (typeof def.data === "function") {
+    try {
+      const settings = resolveSettings(
+        def.schema,
+        def.defaults,
+        section.settings ?? {},
+      );
+      out.push(...validRequests(def.data({ ...section, settings }, globals)));
+    } catch (err) {
+      console.error(
+        `${LOG_PREFIX} Error collecting data for section "${section.type}" (${section.id})`,
+        err,
+      );
+    }
   }
+
+  for (const block of Array.isArray(section.blocks) ? section.blocks : []) {
+    const bdef = registry.block(block?.type);
+    if (!bdef || typeof bdef.data !== "function") continue;
+    try {
+      const settings = resolveSettings(
+        bdef.schema,
+        bdef.defaults,
+        block.settings ?? {},
+      );
+      out.push(...validRequests(bdef.data({ ...block, settings }, globals)));
+    } catch (err) {
+      console.error(
+        `${LOG_PREFIX} Error collecting data for block "${block.type}" (${block.id})`,
+        err,
+      );
+    }
+  }
+  return out;
 }
 
 /** All data requests of visible sections, de-duplicated by key (first occurrence wins). */

@@ -7,6 +7,7 @@
  */
 import { cloneJson, createId } from "../../core/document";
 import { sectionAllowsBlock, type Registry } from "../../core/registry";
+import { definitionVersion } from "../../core/upgrade";
 import type { BlockNode, PageDocument, SectionNode, Settings } from "../../core/types";
 
 export interface BlockLocation {
@@ -65,7 +66,11 @@ export function createSectionNode(registry: Registry, type: string): SectionNode
     if (typeof def.maxBlocks === "number" && blocks.length >= def.maxBlocks) break;
     blocks.push({ id: createId("b"), type: preset.type, settings: cloneJson(preset.settings ?? {}) });
   }
-  return { id: createId("s"), type, settings: {}, blocks };
+  const node: SectionNode = { id: createId("s"), type, settings: {}, blocks };
+  // stamp the definition's version so the node is never "upgraded" from an older shape
+  const version = definitionVersion(def.version);
+  if (version > 1) node.version = version;
+  return node;
 }
 
 export function addSection(

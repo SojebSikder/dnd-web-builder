@@ -33,6 +33,7 @@ export default defineConfig(({ mode }) => {
           entry: {
             index: resolve(root, "src/index.ts"),
             editor: resolve(root, "src/editor/index.ts"),
+            runtime: resolve(root, "src/runtime/index.ts"),
           },
           formats: ["es"],
           fileName: (_format, name) => `${name}.js`,

@@ -138,6 +138,12 @@ export function normalizeDocument(input: unknown): PageDocument {
       blocks,
     };
     if (raw.hidden === true) section.hidden = true;
+    if (
+      typeof raw.version === "number" &&
+      Number.isInteger(raw.version) &&
+      raw.version > 1
+    )
+      section.version = raw.version;
     doc.sections[id] = section;
     doc.order.push(id);
   }

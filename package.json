@@ -19,6 +19,11 @@
       "import": "./dist/editor.js",
       "default": "./dist/editor.js"
     },
+    "./runtime": {
+      "types": "./dist/runtime.d.ts",
+      "import": "./dist/runtime.js",
+      "default": "./dist/runtime.js"
+    },
     "./style.css": "./dist/style.css",
     "./editor.css": "./dist/editor.css",
     "./package.json": "./package.json"

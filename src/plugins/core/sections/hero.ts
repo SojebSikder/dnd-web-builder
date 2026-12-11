@@ -1,15 +1,20 @@
 import { escapeAttr } from "../../../core/html";
 import type { SectionDefinition } from "../../../core/types";
-import { button, heading, img, mediaPlaceholder, num, paragraph, pick, str, withCommon } from "../shared";
+import { flow, img, legacy, mediaPlaceholder, num, omit, pick, str, textToHtml, upgradeBlocks, withCommon } from "../shared";
 
 export const heroSection: SectionDefinition = {
   type: "hero",
   label: "Hero",
   icon: "🌄",
   category: "Banners",
+  version: 2,
+  allowedBlocks: ["eyebrow", "heading", "text", "button", "spacer", "newsletter-form", "quote", "stat"],
+  presetBlocks: [
+    { type: "heading", settings: { text: "Welcome to our store", level: "h1" } },
+    { type: "text", settings: { body: "<p>Tell your visitors what makes you special.</p>", size: "large", muted: true } },
+    { type: "button", settings: { label: "Shop now", link: "/", style: "primary" } },
+  ],
   schema: withCommon([
-    { key: "heading", label: "Heading", type: "text", default: "Welcome to our store" },
-    { key: "subheading", label: "Subheading", type: "textarea", default: "Tell your visitors what makes you special." },
     { key: "image", label: "Background image", type: "image" },
     { key: "imageAlt", label: "Image alt text", type: "text", visibleIf: (s) => !!s.image },
     {
@@ -23,8 +28,6 @@ export const heroSection: SectionDefinition = {
       default: 40,
       visibleIf: (s) => !!s.image,
     },
-    { key: "buttonLabel", label: "Button label", type: "text", default: "Shop now" },
-    { key: "buttonLink", label: "Button link", type: "url", default: "/" },
     {
       key: "height",
       label: "Height",
@@ -48,6 +51,25 @@ export const heroSection: SectionDefinition = {
       ],
     },
   ]),
+  // v1 kept heading / subheading / button in settings
+  upgrade(section) {
+    const s = section.settings;
+    const heading = str(legacy(s, "heading", "Welcome to our store")).trim();
+    const sub = str(legacy(s, "subheading", "Tell your visitors what makes you special."));
+    const label = str(legacy(s, "buttonLabel", "Shop now")).trim();
+    return {
+      ...section,
+      settings: omit(s, ["heading", "subheading", "buttonLabel", "buttonLink"]),
+      blocks: [
+        ...upgradeBlocks(section.id, [
+          heading && { type: "heading", settings: { text: heading, level: "h1" } },
+          textToHtml(sub) && { type: "text", settings: { body: textToHtml(sub), size: "large", muted: true } },
+          label && { type: "button", settings: { label, link: str(legacy(s, "buttonLink", "/")), style: "primary" } },
+        ]),
+        ...section.blocks,
+      ],
+    };
+  },
   render(section, ctx) {
     const s = section.settings;
     const height = pick(s.height, ["small", "medium", "large"] as const, "medium");
@@ -61,11 +83,7 @@ export const heroSection: SectionDefinition = {
       `<div class="wb-hero wb-hero--${height} wb-hero--align-${align}${hasMedia ? " wb-hero--has-media" : ""}">` +
       (media || mediaPlaceholder(ctx, "Add a background image", "wb-hero__placeholder")) +
       (hasMedia ? `<div class="wb-hero__overlay" style="opacity: ${escapeAttr(opacity)}"></div>` : "") +
-      `<div class="wb-container wb-hero__content">` +
-      heading(s.heading, "h1", "wb-hero__heading") +
-      paragraph(s.subheading, "wb-hero__subheading") +
-      (str(s.buttonLabel) ? `<div class="wb-actions">${button(s.buttonLabel, s.buttonLink, "primary")}</div>` : "") +
-      `</div></div>`
+      `<div class="wb-container wb-hero__content">${flow(ctx, section, align)}</div></div>`
     );
   },
 };

@@ -51,4 +51,19 @@ export {
   safeClassList,
   decodeEntities,
 } from "./core/html";
+export { upgradeSection, upgradeDocument, definitionVersion } from "./core/upgrade";
 export { corePlugin } from "./plugins/core";
+// helpers for plugins composing sections from blocks
+export {
+  flow,
+  textToHtml,
+  upgradeBlocks,
+  legacy,
+  omit,
+  carouselMarkup,
+  carouselFields,
+  carouselOptions,
+  type FlowAlign,
+  type BlockSpec,
+  type CarouselOptions,
+} from "./plugins/core/shared";

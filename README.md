@@ -235,9 +235,44 @@ Registries are plain instances (`createRegistry(...plugins)` or `new Registry().
 
 ### Core plugin
 
-Sections: `hero`, `rich-text`, `image-with-text`, `columns`, `container`, `gallery`, `faq`, `newsletter` (form `data-wb-form="newsletter"`), `contact-form` (form `data-wb-form="contact"`), `video` (YouTube / Vimeo / mp4), `spacer`, `divider`.
+Sections are composed of blocks wherever possible, so their content can be reordered, removed, duplicated and mixed:
 
-Blocks: `heading`, `text`, `image`, `button`, `quote`, `video`, `spacer`, `icon-text`.
+| Section | Blocks |
+| --- | --- |
+| `hero` | eyebrow, heading, text, buttons, newsletter form… over a background image |
+| `slideshow` | `slide` blocks (image banner with text + buttons), autoplay / loop / arrows / dots |
+| `carousel` | any block = one slide (cards, quotes, images, products…), slides per view |
+| `call-to-action` | eyebrow, heading, text, buttons on an accent / dark panel |
+| `rich-text`, `container` | any blocks, stacked |
+| `image-with-text` | any blocks beside an image |
+| `columns`, `stats` | grid of blocks (`stat` presets for stats) |
+| `gallery` | `image` / `video` / `card` blocks |
+| `faq` | `faq-item` blocks |
+| `newsletter`, `contact-form` | heading / text + `newsletter-form` / `contact-form` blocks |
+| `video`, `spacer`, `divider` | — |
+
+Blocks: `heading`, `eyebrow`, `text` (size, muted), `button`, `image`, `card`, `slide`, `quote` (rating, avatar), `icon-text`, `stat`, `logo`, `faq-item`, `video`, `newsletter-form` (`data-wb-form="newsletter"`), `contact-form` (`data-wb-form="contact"`), `spacer`, `divider`.
+
+Consecutive `button` blocks sit side by side ("flow" layout); everything else stacks.
+
+### Versioned sections & upgrades
+
+When a section's settings move into blocks, bump its `version` and add `upgrade(section, from)`. Nodes are stamped with the version they were written for; older nodes are upgraded transparently by `renderDocument` / `renderSection` / `collectDataRequests`, and by the editor when it loads a document (so the converted content is editable). `upgradeSection` / `upgradeDocument` are exported, as are the helpers `upgradeBlocks` (deterministic ids — upgrades also run during SSR), `legacy` and `omit`. Core `hero`, `rich-text`, `image-with-text`, `newsletter`, `contact-form`, `faq` and `gallery` are at version 2.
+
+### Block data
+
+Blocks can declare `data(block, globals)` just like sections; their requests are merged into the section's (e.g. a product-card block dropped into a carousel).
+
+## Runtime (carousels)
+
+Builder HTML stays static. Interactive sections need the small browser runtime once per page:
+
+```ts
+import { mountRuntime } from "dnd-web-builder/runtime";
+const cleanup = mountRuntime(document.body); // also picks up content rendered later
+```
+
+Without it, carousels are still swipeable scroll-snap strips. The editor mounts it on its canvas automatically. Plugins can reuse the markup via `carouselMarkup(ctx, { track, label, perView, … })`, `carouselFields` and `carouselOptions`.
 
 ## Field types
 

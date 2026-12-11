@@ -1,6 +1,6 @@
 import { advancedFields, styleFields } from "../../core/fields";
 import { escapeAttr, escapeHtml, safeUrl, sanitizeHtml } from "../../core/html";
-import type { FieldSchema, RenderContext } from "../../core/types";
+import type { FieldSchema, RenderContext, SectionNode } from "../../core/types";
 
 /** content fields + shared style + advanced fields */
 export function withCommon(fields: FieldSchema[]): FieldSchema[] {
@@ -121,3 +121,135 @@ export function videoEmbed(url: unknown, title: unknown, ctx: RenderContext): st
 
 export const ASPECTS = ["auto", "1/1", "4/3", "3/2", "16/9", "3/4"] as const;
 export type Aspect = (typeof ASPECTS)[number];
+
+// ---------------------------------------------------------------------------
+// block composition
+// ---------------------------------------------------------------------------
+
+export type FlowAlign = "left" | "center" | "right";
+
+/**
+ * Blocks rendered as a "flow": full-width blocks stacked vertically, while consecutive buttons sit
+ * side by side. `align` also aligns the buttons row.
+ */
+export function flow(ctx: RenderContext, section: SectionNode, align?: FlowAlign, className = ""): string {
+  const cls = ["wb-flow", align ? `wb-flow--${align}` : "", className].filter(Boolean).join(" ");
+  return `<div class="${escapeAttr(cls)}">${ctx.renderBlocks(section)}</div>`;
+}
+
+/** Plain text (newlines kept) → the sanitized HTML a `text` block stores. */
+export function textToHtml(text: unknown): string {
+  const t = str(text).trim();
+  if (!t) return "";
+  return `<p>${escapeHtml(t).replace(/\r?\n/g, "<br>")}</p>`;
+}
+
+/** A `{type, settings}` block spec with a deterministic id derived from the section id. */
+export interface BlockSpec {
+  type: string;
+  settings: Record<string, unknown>;
+}
+
+/** Turns specs into block nodes whose ids are stable across renders (upgrades run during SSR too). */
+export function upgradeBlocks(sectionId: string, specs: (BlockSpec | null | false | undefined | "" | 0)[]) {
+  return specs
+    .filter((b): b is BlockSpec => !!b)
+    .map((b, i) => ({ id: `b_${sectionId}_u${i + 1}`, type: b.type, settings: b.settings }));
+}
+
+/** `settings[key]`, or the legacy schema default when the key was never set. */
+export function legacy(settings: Record<string, unknown>, key: string, fallback: unknown): unknown {
+  return Object.prototype.hasOwnProperty.call(settings, key) ? settings[key] : fallback;
+}
+
+/** Copy of `settings` without `keys`. */
+export function omit(settings: Record<string, unknown>, keys: string[]): Record<string, unknown> {
+  const out = { ...settings };
+  for (const k of keys) delete out[k];
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// carousel
+// ---------------------------------------------------------------------------
+
+const CHEVRON = (d: string) =>
+  `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${d}"/></svg>`;
+
+export interface CarouselOptions {
+  /** the scrolling content: a `.wb-blocks` list (from `ctx.renderBlocks`) or any list of slides */
+  track: string;
+  label: string;
+  /** slides visible at full width (fewer on narrow containers via CSS) */
+  perView?: number;
+  gap?: number;
+  arrows?: boolean;
+  dots?: boolean;
+  loop?: boolean;
+  /** autoplay interval in ms (0 = off); only emitted in live mode */
+  autoplay?: number;
+  /** "inside" overlays arrows on the slides (slideshows); "outside" puts them beside the dots */
+  controls?: "inside" | "outside";
+  className?: string;
+}
+
+/**
+ * Carousel markup understood by `dnd-web-builder/runtime` (arrows, dots, autoplay). Without the
+ * runtime it degrades to a swipeable scroll-snap strip.
+ */
+export function carouselMarkup(ctx: RenderContext, o: CarouselOptions): string {
+  const perView = num(o.perView, 1, 6, 1);
+  const gap = num(o.gap, 0, 96, 16);
+  const controls = o.controls ?? "outside";
+  const autoplay = !isEditor(ctx) && o.autoplay && o.autoplay >= 1000 ? Math.round(o.autoplay) : 0;
+  const arrows = o.arrows !== false;
+  const dots = o.dots !== false;
+  const prev = `<button type="button" class="wb-carousel__arrow wb-carousel__arrow--prev" data-wb-carousel-prev aria-label="Previous slide">${CHEVRON("m15 18-6-6 6-6")}</button>`;
+  const next = `<button type="button" class="wb-carousel__arrow wb-carousel__arrow--next" data-wb-carousel-next aria-label="Next slide">${CHEVRON("m9 18 6-6-6-6")}</button>`;
+  const cls = ["wb-carousel", `wb-carousel--controls-${controls}`, o.className ?? ""].filter(Boolean).join(" ");
+  return (
+    `<div class="${escapeAttr(cls)}" data-wb-carousel role="region" aria-roledescription="carousel" aria-label="${escapeAttr(o.label)}"` +
+    (autoplay ? ` data-autoplay="${autoplay}"` : "") +
+    (o.loop ? " data-loop" : "") +
+    ` style="--wb-per-view: ${perView}; --wb-gap: ${gap}px">` +
+    `<div class="wb-carousel__viewport">` +
+    `<div class="wb-carousel__track" data-wb-carousel-track tabindex="0">${o.track}</div>` +
+    (arrows && controls === "inside" ? prev + next : "") +
+    `</div>` +
+    (arrows && controls === "outside" ? `<div class="wb-carousel__nav">${prev}${dots ? `<div class="wb-carousel__dots" data-wb-carousel-dots></div>` : ""}${next}</div>` : "") +
+    (dots && !(arrows && controls === "outside") ? `<div class="wb-carousel__dots" data-wb-carousel-dots></div>` : "") +
+    `</div>`
+  );
+}
+
+export const carouselFields: FieldSchema[] = [
+  { key: "perView", label: "Slides per view (desktop)", type: "range", min: 1, max: 6, step: 1, default: 1 },
+  { key: "gap", label: "Gap", type: "range", min: 0, max: 64, step: 4, unit: "px", default: 16 },
+  { key: "arrows", label: "Show arrows", type: "boolean", default: true },
+  { key: "dots", label: "Show dots", type: "boolean", default: true },
+  { key: "loop", label: "Loop", type: "boolean", default: false },
+  { key: "autoplay", label: "Autoplay", type: "boolean", default: false, help: "Paused while hovered or focused; off when the visitor prefers reduced motion." },
+  {
+    key: "interval",
+    label: "Autoplay interval",
+    type: "range",
+    min: 2,
+    max: 15,
+    step: 1,
+    unit: "s",
+    default: 5,
+    visibleIf: (s) => s.autoplay === true,
+  },
+];
+
+/** Reads `carouselFields` settings into `CarouselOptions`. */
+export function carouselOptions(s: Record<string, unknown>): Omit<CarouselOptions, "track" | "label"> {
+  return {
+    perView: num(s.perView, 1, 6, 1),
+    gap: num(s.gap, 0, 64, 16),
+    arrows: s.arrows !== false,
+    dots: s.dots !== false,
+    loop: s.loop === true,
+    autoplay: s.autoplay === true ? num(s.interval, 2, 15, 5) * 1000 : 0,
+  };
+}

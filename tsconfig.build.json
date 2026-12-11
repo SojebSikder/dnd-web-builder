@@ -8,6 +8,6 @@
     "rootDir": "src",
     "types": []
   },
-  "include": ["src/index.ts", "src/editor/index.ts"],
+  "include": ["src/index.ts", "src/editor/index.ts", "src/runtime/index.ts"],
   "exclude": ["src/demo", "tests", "**/*.test.ts"]
 }

@@ -1,4 +1,6 @@
 import { cloneJson, normalizeDocument } from "../core/document";
+import { upgradeDocument } from "../core/upgrade";
+import { mountCarousels } from "../runtime/carousel";
 import type { Registry } from "../core/registry";
 import { collectDataRequests, renderSection, sectionDataRequests } from "../core/render";
 import type { PageDocument, SectionNode, Settings } from "../core/types";
@@ -63,7 +65,10 @@ export class Editor {
     if (!options.registry) throw new Error("[dnd-web-builder] EditorOptions.registry is required");
     this.options = options;
     this.registry = options.registry;
-    this.store = new Store(normalizeDocument(options.document), { limit: options.historyLimit ?? 100 });
+    // older section shapes (e.g. text that has since moved into blocks) are upgraded so they are editable
+    this.store = new Store(upgradeDocument(normalizeDocument(options.document), this.registry), {
+      limit: options.historyLimit ?? 100,
+    });
 
     this.host = this.createHost();
     this.topbar = new Topbar(this.host);
@@ -88,6 +93,8 @@ export class Editor {
       this.canvas.hideIndicator();
     });
     bindKeyboard(this.host, this.root);
+    // interactive sections (carousels) work on the canvas too
+    this.disposer.add(mountCarousels(this.canvas.page));
 
     this.canvas.setDevice();
     this.canvas.renderAll(this.store.doc);
@@ -246,7 +253,7 @@ export class Editor {
    */
   setDocument(doc: unknown, opts: { resetHistory?: boolean } = {}): void {
     if (this.destroyed) return;
-    const next = normalizeDocument(doc);
+    const next = upgradeDocument(normalizeDocument(doc), this.registry);
     if (opts.resetHistory === false) {
       this.commit(next, { select: null });
       return;

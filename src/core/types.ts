@@ -15,6 +15,11 @@ export interface SectionNode {
   settings: Settings;
   blocks: BlockNode[];
   hidden?: boolean;
+  /**
+   * Version of the section definition this node was written for (absent = 1). When a definition
+   * bumps its `version`, older nodes are passed through `upgrade()` before rendering / editing.
+   */
+  version?: number;
 }
 
 export interface PageDocument {
@@ -106,6 +111,11 @@ export type ResolvedSection = SectionNode & { settings: Settings };
 
 export interface BlockDefinition extends BaseDefinition {
   render(block: ResolvedBlock, ctx: RenderContext): string;
+  /** declare remote data this block needs (merged into its section's requests) */
+  data?(
+    block: ResolvedBlock,
+    globals: Record<string, unknown>,
+  ): DataRequest[];
 }
 
 export interface SectionDefinition extends BaseDefinition {
@@ -114,6 +124,16 @@ export interface SectionDefinition extends BaseDefinition {
   maxBlocks?: number;
   /** added when inserted from the chooser */
   presetBlocks?: { type: string; settings?: Settings }[];
+  /**
+   * Schema version (default 1). Bump it when settings move into blocks (or change shape) and
+   * provide `upgrade` to convert older nodes; new nodes are stamped with this version.
+   */
+  version?: number;
+  /**
+   * Converts a node written for an older `version` (`from`) to the current shape. Must be pure
+   * and deterministic (it also runs during SSR); derive new block ids from the section id.
+   */
+  upgrade?(section: SectionNode, from: number): SectionNode;
   /** Restrict where the section can be used, e.g. ["product"]. Default: all templates. */
   templates?: string[];
   render(section: ResolvedSection, ctx: RenderContext): string;
