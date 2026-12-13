@@ -70,7 +70,7 @@ export class AddPanel {
     const sections = this.host.registry
       .sections(this.host.options.template)
       .filter(match);
-    const blocks = this.host.registry.blocks().filter(match);
+    const blocks = this.blocksForTemplate().filter(match);
     this.list.textContent = "";
 
     const byCat = new Map<string, SectionDefinition[]>();
@@ -118,6 +118,20 @@ export class AddPanel {
       );
     }
     this.update();
+  }
+
+  /**
+   * Blocks worth offering on this template: generic blocks (no section lists them by name) and
+   * blocks a section usable here lists. Blocks only some other template's sections take (e.g.
+   * header menu links on a product template) are left out.
+   */
+  private blocksForTemplate(): BlockDefinition[] {
+    const reg = this.host.registry;
+    const listed = (defs: SectionDefinition[]) =>
+      new Set(defs.flatMap((d) => (Array.isArray(d.allowedBlocks) ? d.allowedBlocks : [])));
+    const here = listed(reg.sections(this.host.options.template));
+    const anywhere = listed(reg.sections());
+    return reg.blocks().filter((b) => here.has(b.type) || !anywhere.has(b.type));
   }
 
   /**

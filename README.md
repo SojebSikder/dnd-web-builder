@@ -239,7 +239,7 @@ export const commercePlugin: Plugin = {
 };
 ```
 
-Sections can also set `maxBlocks`, `presetBlocks` (added when inserted from the chooser), `templates` (e.g. `["product"]`) and `defaults`. Settings resolve as schema defaults < definition `defaults` < node settings. A section that accepts blocks renders them with `ctx.renderBlocks(section)`.
+Sections can also set `maxBlocks`, `presetBlocks` (added when inserted from the chooser), `templates` (e.g. `["product"]`) and `defaults`. Settings resolve as schema defaults < definition `defaults` < node settings. A section that accepts blocks renders them with `ctx.renderBlocks(section)`. Pass a second argument to hand its blocks extra context: `ctx.renderBlocks(section, { product })` merges `product` into `ctx.globals` for those blocks only (e.g. a "featured product" section whose title / price / buy-button blocks render the product it loaded). The editor's Add panel leaves out blocks that only sections of other templates list in `allowedBlocks`.
 
 Registries are plain instances (`createRegistry(...plugins)` or `new Registry().use(plugin)`). There is no global state. A duplicate type logs a warning and is ignored.
 

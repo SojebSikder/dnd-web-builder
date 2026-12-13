@@ -85,8 +85,11 @@ export interface RenderContext {
   /** host globals, e.g. { store, product, collection, formatMoney } */
   globals: Record<string, unknown>;
   registry: Registry;
-  /** render the blocks of a section (handles wrappers + data attributes). */
-  renderBlocks(section: SectionNode): string;
+  /**
+   * Render the blocks of a section (handles wrappers + data attributes). `scope` is merged into
+   * `globals` for those blocks only, e.g. the product a "featured product" section shows.
+   */
+  renderBlocks(section: SectionNode, scope?: Record<string, unknown>): string;
   /**
    * Index of the section currently being rendered within the document's visible order
    * (set by `renderDocument`, or `RenderOptions.index` for `renderSection`).

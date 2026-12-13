@@ -250,9 +250,24 @@ function createContext(
     data: opts?.data ?? {},
     globals: opts?.globals ?? {},
     registry,
-    renderBlocks: (section: SectionNode) => renderBlocks(section, ctx),
+    renderBlocks: (section: SectionNode, scope?: Record<string, unknown>) =>
+      renderBlocks(section, scope ? scopedContext(ctx, scope) : ctx),
   };
   if (typeof opts?.index === "number") ctx.sectionIndex = opts.index;
+  return ctx;
+}
+
+/** Child context whose globals include `scope`; its own `renderBlocks` keeps the scope (nested blocks). */
+function scopedContext(
+  parent: RenderContext,
+  scope: Record<string, unknown>,
+): RenderContext {
+  const ctx: RenderContext = {
+    ...parent,
+    globals: { ...parent.globals, ...scope },
+    renderBlocks: (section: SectionNode, more?: Record<string, unknown>) =>
+      renderBlocks(section, more ? scopedContext(ctx, more) : ctx),
+  };
   return ctx;
 }
 
