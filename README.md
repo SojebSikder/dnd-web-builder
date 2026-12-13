@@ -134,6 +134,16 @@ const editor = createEditor({
       },
     },
   ],
+  // optional: a "Pages" tab in the sidebar to switch between pages/templates
+  pages: {
+    items: [
+      { id: "home", label: "Home page", group: "Home page" },
+      { id: "product", label: "Default product", group: "Products" },
+      { id: "about", label: "About us", group: "Pages", description: "Custom page" },
+    ],
+    current: "home",
+    onSelect: (id, ed) => openPage(id), // the host loads the page (navigate or ed.setDocument)
+  },
 });
 
 editor.on("change", ({ document, dirty }) => {
@@ -147,7 +157,7 @@ editor.setDevice("mobile");
 editor.destroy(); // removes DOM and every listener (document/window too)
 ```
 
-The full API is `getDocument`, `setDocument(doc, { resetHistory })`, `markSaved`, `dirty`, `undo`/`redo`/`canUndo`/`canRedo`, `select`, `addSection`, `addBlock`, `moveSection`, `moveBlock`, `duplicate`, `remove`, `toggleHidden`, `updateSettings`, `setDevice`, `refreshData`, `on` and `destroy`. Move indices are the item's **final** index.
+The full API is `getDocument`, `setDocument(doc, { resetHistory })`, `markSaved`, `dirty`, `undo`/`redo`/`canUndo`/`canRedo`, `select`, `addSection`, `addBlock`, `moveSection`, `moveBlock`, `duplicate`, `remove`, `toggleHidden`, `updateSettings`, `setDevice`, `refreshData`, `setPages(items | null, current?)`, `on` and `destroy`. Move indices are the item's **final** index.
 
 UX overview:
 

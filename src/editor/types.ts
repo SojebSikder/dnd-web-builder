@@ -28,6 +28,25 @@ export interface EditorPickers {
   category?: () => Promise<string | null>;
 }
 
+/** One entry in the sidebar "Pages" tab (e.g. a template or a custom page). */
+export interface EditorPage {
+  id: string;
+  label: string;
+  /** groups are shown in first-seen order, e.g. "Products", "Pages" */
+  group?: string;
+  /** secondary text, e.g. "Default" or "Custom page" */
+  description?: string;
+}
+
+/** Shows a "Pages" tab in the sidebar that lists every page and switches between them. */
+export interface EditorPagesOptions {
+  items: EditorPage[];
+  /** id of the page being edited (highlighted) */
+  current?: string;
+  /** called when another page is picked; the host loads it (navigate, setDocument …) */
+  onSelect: (id: string, editor: Editor) => void;
+}
+
 export interface EditorOptions {
   /** editor mounts full-size inside this element */
   container: HTMLElement;
@@ -46,6 +65,8 @@ export interface EditorOptions {
   toolbarActions?: ToolbarAction[];
   /** default 100 */
   historyLimit?: number;
+  /** page switcher in the sidebar (hidden when omitted) */
+  pages?: EditorPagesOptions;
 }
 
 export type EditorEvents = {
@@ -91,4 +112,6 @@ export interface EditorHost {
   /** human readable label for a node */
   labelOf(kind: SelectionKind, id: string): string;
   openJson(): void;
+  /** pages listed in the "Pages" tab (null = no tab) */
+  pages(): EditorPagesOptions | null;
 }

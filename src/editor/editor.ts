@@ -18,6 +18,8 @@ import {
   type EditorEvents,
   type EditorHost,
   type EditorOptions,
+  type EditorPage,
+  type EditorPagesOptions,
   type Selection,
   type SelectionKind,
 } from "./types";
@@ -54,6 +56,7 @@ export class Editor {
   private device: Device = "desktop";
   private destroyed = false;
   private modal: ModalHandle | null = null;
+  private pages: EditorPagesOptions | null;
   // data
   private dataCache: Record<string, unknown> = {};
   private inflight = new Set<string>();
@@ -65,6 +68,7 @@ export class Editor {
     if (!options.registry) throw new Error("[dnd-web-builder] EditorOptions.registry is required");
     this.options = options;
     this.registry = options.registry;
+    this.pages = options.pages ? { ...options.pages, items: [...options.pages.items] } : null;
     // older section shapes (e.g. text that has since moved into blocks) are upgraded so they are editable
     this.store = new Store(upgradeDocument(normalizeDocument(options.document), this.registry), {
       limit: options.historyLimit ?? 100,
@@ -136,6 +140,7 @@ export class Editor {
       breakCoalescing: () => self.store.breakCoalescing(),
       labelOf: (kind: SelectionKind, id: string) => self.labelOf(kind, id),
       openJson: () => self.openJson(),
+      pages: () => self.pages,
     };
   }
 
@@ -374,6 +379,24 @@ export class Editor {
     });
     if (withData.length) this.canvas.rerender(withData);
     await this.fetchData();
+  }
+
+  /**
+   * Replace the pages listed in the sidebar "Pages" tab (and optionally the current one).
+   * Needs `options.pages` (for `onSelect`); `null` hides the tab.
+   */
+  setPages(items: EditorPage[] | null, current?: string): void {
+    if (this.destroyed) return;
+    if (items === null) this.pages = null;
+    else {
+      const onSelect = this.pages?.onSelect ?? this.options.pages?.onSelect;
+      if (!onSelect) {
+        console.warn("[dnd-web-builder] setPages needs options.pages.onSelect");
+        return;
+      }
+      this.pages = { items: [...items], current: current ?? this.pages?.current, onSelect };
+    }
+    this.sidebar.pagesChanged();
   }
 
   on<K extends keyof EditorEvents>(event: K, cb: (e: EditorEvents[K]) => void): () => void {

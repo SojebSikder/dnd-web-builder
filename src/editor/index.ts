@@ -5,6 +5,8 @@ export { Editor, createEditor } from "./editor";
 export type {
   Device,
   EditorOptions,
+  EditorPage,
+  EditorPagesOptions,
   EditorEvents,
   EditorPickers,
   ToolbarAction,

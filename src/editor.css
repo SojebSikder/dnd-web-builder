@@ -65,7 +65,7 @@
   justify-content: center;
   gap: 6px;
   height: 32px;
-  padding: 0 12px;
+  padding: 0 10px;
   border: 1px solid var(--wbe-border-strong);
   border-radius: 6px;
   background: var(--wbe-panel);
@@ -168,7 +168,7 @@
   align-items: center;
   gap: 6px;
   height: 34px;
-  padding: 0 12px;
+  padding: 0 10px;
   border: 0;
   border-bottom: 2px solid transparent;
   background: none;
@@ -251,6 +251,32 @@
 .wbe-layers__row:hover .wbe-layers__eye,
 .wbe-layers__row.is-hidden .wbe-layers__eye,
 .wbe-layers__eye:focus-visible { opacity: 1; }
+
+.wbe-pages__list { padding: 4px 8px 16px; }
+.wbe-pages__group + .wbe-pages__group { margin-top: 6px; }
+.wbe-pages__heading {
+  margin: 10px 8px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--wbe-muted);
+}
+.wbe-pages__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  user-select: none;
+}
+.wbe-pages__item:hover { background: var(--wbe-hover); }
+.wbe-pages__item:focus-visible { outline: 2px solid var(--wbe-accent); outline-offset: -2px; }
+.wbe-pages__item.is-current { background: var(--wbe-accent-soft); color: var(--wbe-accent); font-weight: 600; cursor: default; }
+.wbe-pages__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wbe-pages__desc { flex: none; color: var(--wbe-muted); font-size: 12px; font-weight: 400; }
 
 /* ---------- canvas ---------- */
 
