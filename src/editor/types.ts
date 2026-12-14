@@ -18,6 +18,14 @@ export interface ToolbarAction {
   onClick: (editor: Editor) => void;
 }
 
+/** A link chosen in the host's link picker. */
+export interface LinkPick {
+  /** e.g. "/collections/sale" or "https://…" */
+  url: string;
+  /** a readable name for menus, e.g. the collection title */
+  label: string;
+}
+
 export interface EditorPickers {
   image?: () => Promise<string | null>;
   /** returns a product handle */
@@ -26,6 +34,10 @@ export interface EditorPickers {
   collection?: () => Promise<string | null>;
   /** returns a category handle */
   category?: () => Promise<string | null>;
+  /** returns a blog handle */
+  blog?: () => Promise<string | null>;
+  /** link fields (`url`, link lists): `current` is the field's value ("" when empty) */
+  link?: (current: string) => Promise<LinkPick | null>;
 }
 
 /** One entry in the sidebar "Pages" tab (e.g. a template or a custom page). */

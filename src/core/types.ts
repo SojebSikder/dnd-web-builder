@@ -42,6 +42,7 @@ export type FieldType =
   | "product"
   | "collection"
   | "category"
+  | "blog"
   | "list";
 
 export interface FieldOption {
@@ -67,6 +68,8 @@ export interface FieldSchema {
   max?: number;
   step?: number;
   unit?: string;
+  /** list: lines are "Label | /path" links; the editor offers the host's link picker to add one */
+  links?: boolean;
   visibleIf?: (settings: Settings) => boolean;
 }
 

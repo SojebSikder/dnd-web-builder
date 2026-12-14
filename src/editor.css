@@ -89,6 +89,9 @@
 
 .wbe-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .wbe-row--tight { gap: 2px; }
+.wbe-row > .wbe-input--grow { flex: 1; min-width: 0; }
+.wbe-stack { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.wbe-btn > svg + span { margin-left: 6px; }
 .wbe-spacer { flex: 1; }
 .wbe-muted { color: var(--wbe-muted); }
 .wbe-pad { padding: 12px 16px; }

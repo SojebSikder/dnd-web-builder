@@ -1,7 +1,7 @@
 import { normalizeOptions } from "../../core/fields";
 import { safeUrl } from "../../core/html";
 import type { FieldSchema, FieldType } from "../../core/types";
-import type { EditorPickers } from "../types";
+import type { EditorPickers, LinkPick } from "../types";
 import { h, icon } from "../ui/dom";
 import { richTextControl } from "./richtext";
 
@@ -51,6 +51,27 @@ function pickerButton(label: string, picker: (() => Promise<string | null>) | un
   });
 }
 
+/** "Choose link" button opening the host's link picker; null when the host has none. */
+function linkButton(ctx: FieldContext, label: string, current: () => string, apply: (pick: LinkPick) => void) {
+  const picker = ctx.pickers?.link;
+  if (!picker) return null;
+  return h("button", {
+    class: "wbe-btn wbe-btn--sm",
+    attrs: { type: "button", title: label, "aria-label": `${label}: ${ctx.field.label}` },
+    html: icon("link", 14),
+    on: {
+      click: async () => {
+        try {
+          const pick = await picker(current());
+          if (pick && typeof pick.url === "string" && pick.url) apply(pick);
+        } catch (err) {
+          console.error("[dnd-web-builder] link picker failed", err);
+        }
+      },
+    },
+  });
+}
+
 function clearButton(onClick: () => void, label = "Reset to default") {
   return h("button", {
     class: "wbe-icon-btn wbe-icon-btn--sm",
@@ -62,7 +83,21 @@ function clearButton(onClick: () => void, label = "Reset to default") {
 
 const text: FieldRenderer = (ctx) => textInput(ctx);
 
-const url: FieldRenderer = (ctx) => textInput(ctx, "text", { inputmode: "url", spellcheck: "false" });
+const url: FieldRenderer = (ctx) => {
+  const input = textInput(ctx, "text", { inputmode: "url", spellcheck: "false" });
+  input.classList.add("wbe-input--grow");
+  const btn = linkButton(
+    ctx,
+    "Choose link",
+    () => input.value,
+    (pick) => {
+      input.value = pick.url;
+      ctx.onChange(pick.url);
+      ctx.onCommitBoundary();
+    },
+  );
+  return btn ? h("div", { class: "wbe-row" }, input, btn) : input;
+};
 
 const textarea: FieldRenderer = (ctx) => {
   const ta = h("textarea", {
@@ -80,7 +115,29 @@ const list: FieldRenderer = (ctx) => {
   ta.rows = 5;
   ta.classList.add("wbe-textarea--mono");
   ta.spellcheck = false;
-  return ta;
+  if (!ctx.field.links || !ctx.pickers?.link) return ta;
+  const picker = ctx.pickers.link;
+  const add = h("button", {
+    class: "wbe-btn wbe-btn--sm",
+    attrs: { type: "button" },
+    html: `${icon("link", 14)}<span>Add link</span>`,
+    on: {
+      click: async () => {
+        try {
+          const pick = await picker("");
+          if (!pick || !pick.url) return;
+          const label = (pick.label || pick.url).replace(/[|\s]+/g, " ").trim();
+          const value = ta.value.replace(/\s+$/, "");
+          ta.value = `${value ? `${value}\n` : ""}${label} | ${pick.url}`;
+          ctx.onChange(ta.value);
+          ctx.onCommitBoundary();
+        } catch (err) {
+          console.error("[dnd-web-builder] link picker failed", err);
+        }
+      },
+    },
+  });
+  return h("div", { class: "wbe-stack" }, ta, h("div", { class: "wbe-row" }, add));
 };
 
 const richtext: FieldRenderer = (ctx) =>
@@ -250,7 +307,7 @@ const image: FieldRenderer = (ctx) => {
   );
 };
 
-function handlePicker(kind: "product" | "collection" | "category"): FieldRenderer {
+function handlePicker(kind: "product" | "collection" | "category" | "blog"): FieldRenderer {
   return (ctx) => {
     const input = textInput(ctx, "text", { spellcheck: "false", placeholder: ctx.field.placeholder ?? `${kind}-handle` });
     const picker = ctx.pickers?.[kind];
@@ -278,6 +335,7 @@ export const fieldRenderers: Record<FieldType, FieldRenderer> = {
   product: handlePicker("product"),
   collection: handlePicker("collection"),
   category: handlePicker("category"),
+  blog: handlePicker("blog"),
   list,
 };
 

@@ -9,6 +9,7 @@ export type {
   EditorPagesOptions,
   EditorEvents,
   EditorPickers,
+  LinkPick,
   ToolbarAction,
   Selection,
   SelectionKind,
