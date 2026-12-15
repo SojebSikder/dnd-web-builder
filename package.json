@@ -1,6 +1,6 @@
 {
   "name": "dnd-web-builder",
-  "version": "2.0.0",
+  "version": "0.1.0",
   "description": "Framework-agnostic, SSR-safe drag & drop page builder: JSON document model, plugin registry, string renderer and a visual editor.",
   "type": "module",
   "homepage": "https://sojebsikder.github.io/dnd-web-builder",
