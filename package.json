@@ -4,7 +4,22 @@
   "description": "Framework-agnostic, SSR-safe drag & drop page builder: JSON document model, plugin registry, string renderer and a visual editor.",
   "type": "module",
   "homepage": "https://sojebsikder.github.io/dnd-web-builder",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SojebSikder/dnd-web-builder.git"
+  },
+  "bugs": {
+    "url": "https://github.com/SojebSikder/dnd-web-builder/issues"
+  },
   "license": "MIT",
+  "keywords": [
+    "page-builder",
+    "drag-and-drop",
+    "dnd",
+    "website-builder",
+    "ssr",
+    "editor"
+  ],
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -29,8 +44,7 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "dist",
-    "docs"
+    "dist"
   ],
   "sideEffects": [
     "*.css"
@@ -43,7 +57,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "deploy": "npm run build:demo && gh-pages -d dist-demo"
+    "deploy": "npm run build:demo && gh-pages -d dist-demo",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
   },
   "devDependencies": {
     "gh-pages": "^6.3.0",
