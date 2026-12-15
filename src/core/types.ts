@@ -43,6 +43,7 @@ export type FieldType =
   | "collection"
   | "category"
   | "blog"
+  | "metafield"
   | "list";
 
 export interface FieldOption {

@@ -139,7 +139,12 @@ const editor = createEditor({
     items: [
       { id: "home", label: "Home page", group: "Home page" },
       { id: "product", label: "Default product", group: "Products" },
-      { id: "about", label: "About us", group: "Pages", description: "Custom page" },
+      {
+        id: "about",
+        label: "About us",
+        group: "Pages",
+        description: "Custom page",
+      },
     ],
     current: "home",
     onSelect: (id, ed) => openPage(id), // the host loads the page (navigate or ed.setDocument)
@@ -247,19 +252,19 @@ Registries are plain instances (`createRegistry(...plugins)` or `new Registry().
 
 Sections are composed of blocks wherever possible, so their content can be reordered, removed, duplicated and mixed:
 
-| Section | Blocks |
-| --- | --- |
-| `hero` | eyebrow, heading, text, buttons, newsletter form… over a background image |
-| `slideshow` | `slide` blocks (image banner with text + buttons), autoplay / loop / arrows / dots |
-| `carousel` | any block = one slide (cards, quotes, images, products…), slides per view |
-| `call-to-action` | eyebrow, heading, text, buttons on an accent / dark panel |
-| `rich-text`, `container` | any blocks, stacked |
-| `image-with-text` | any blocks beside an image |
-| `columns`, `stats` | grid of blocks (`stat` presets for stats) |
-| `gallery` | `image` / `video` / `card` blocks |
-| `faq` | `faq-item` blocks |
-| `newsletter`, `contact-form` | heading / text + `newsletter-form` / `contact-form` blocks |
-| `video`, `spacer`, `divider` | — |
+| Section                      | Blocks                                                                             |
+| ---------------------------- | ---------------------------------------------------------------------------------- |
+| `hero`                       | eyebrow, heading, text, buttons, newsletter form… over a background image          |
+| `slideshow`                  | `slide` blocks (image banner with text + buttons), autoplay / loop / arrows / dots |
+| `carousel`                   | any block = one slide (cards, quotes, images, products…), slides per view          |
+| `call-to-action`             | eyebrow, heading, text, buttons on an accent / dark panel                          |
+| `rich-text`, `container`     | any blocks, stacked                                                                |
+| `image-with-text`            | any blocks beside an image                                                         |
+| `columns`, `stats`           | grid of blocks (`stat` presets for stats)                                          |
+| `gallery`                    | `image` / `video` / `card` blocks                                                  |
+| `faq`                        | `faq-item` blocks                                                                  |
+| `newsletter`, `contact-form` | heading / text + `newsletter-form` / `contact-form` blocks                         |
+| `video`, `spacer`, `divider` | —                                                                                  |
 
 Blocks: `heading`, `eyebrow`, `text` (size, muted), `button`, `image`, `card`, `slide`, `quote` (rating, avatar), `icon-text`, `stat`, `logo`, `faq-item`, `video`, `newsletter-form` (`data-wb-form="newsletter"`), `contact-form` (`data-wb-form="contact"`), `spacer`, `divider`.
 
@@ -298,6 +303,7 @@ Without it, carousels are still swipeable scroll-snap strips. The editor mounts 
 | `color`                             | CSS color string        | swatch + text, clearable                                                     |
 | `image`                             | URL string              | preview + URL input, or `pickers.image`                                      |
 | `product`, `collection`, `category` | handle string           | text input, or `pickers.product` / `pickers.collection` / `pickers.category` |
+| `metafield`                         | source string           | text input (e.g. `product.custom.material`), or `pickers.metafield(current)` |
 | `list`                              | newline-separated lines | monospace textarea; read with `parseList()` → `string[][]` split on `\|`     |
 
 Common options: `group` (`content` / `style` / `advanced`), `default`, `placeholder`, `help`, `visibleIf(settings)`.

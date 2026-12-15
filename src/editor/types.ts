@@ -36,6 +36,11 @@ export interface EditorPickers {
   category?: () => Promise<string | null>;
   /** returns a blog handle */
   blog?: () => Promise<string | null>;
+  /**
+   * `metafield` fields: returns a dynamic source reference chosen by the host, e.g.
+   * "product.custom.material" (`current` is the field's value, "" when empty)
+   */
+  metafield?: (current: string) => Promise<string | null>;
   /** link fields (`url`, link lists): `current` is the field's value ("" when empty) */
   link?: (current: string) => Promise<LinkPick | null>;
 }

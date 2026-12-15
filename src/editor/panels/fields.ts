@@ -320,6 +320,18 @@ function handlePicker(kind: "product" | "collection" | "category" | "blog"): Fie
   };
 }
 
+/** Dynamic source reference ("product.custom.material"): typed, or chosen with the host's picker. */
+const metafieldField: FieldRenderer = (ctx) => {
+  const input = textInput(ctx, "text", { spellcheck: "false", placeholder: ctx.field.placeholder ?? "product.custom.key" });
+  const picker = ctx.pickers?.metafield;
+  const btn = pickerButton("Choose", picker ? () => picker(input.value) : undefined, (v) => {
+    input.value = v;
+    ctx.onChange(v);
+    ctx.onCommitBoundary();
+  });
+  return h("div", { class: "wbe-row" }, input, btn);
+};
+
 /** One renderer per field type. Hosts may extend this map for custom field types. */
 export const fieldRenderers: Record<FieldType, FieldRenderer> = {
   text,
@@ -336,6 +348,7 @@ export const fieldRenderers: Record<FieldType, FieldRenderer> = {
   collection: handlePicker("collection"),
   category: handlePicker("category"),
   blog: handlePicker("blog"),
+  metafield: metafieldField,
   list,
 };
 
