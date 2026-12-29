@@ -96,7 +96,19 @@ export function sectionAllowsBlock(
   const allowed = def.allowedBlocks ?? "none";
   if (allowed === "none") return false;
   if (allowed === "*") return true;
-  return Array.isArray(allowed) && allowed.includes(blockType);
+  return Array.isArray(allowed) && blockListMatches(allowed, blockType);
+}
+
+/**
+ * Whether a block list (a section's `allowedBlocks` array) names `blockType`, directly or through a
+ * prefix pattern ending in `*` (`"promo:*"` matches `"promo:banner"`).
+ */
+export function blockListMatches(list: readonly string[], blockType: string): boolean {
+  for (const entry of list) {
+    if (entry === blockType) return true;
+    if (entry.length > 1 && entry.endsWith("*") && blockType.startsWith(entry.slice(0, -1))) return true;
+  }
+  return false;
 }
 
 /** Whether the section definition accepts any blocks at all. */

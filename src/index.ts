@@ -32,7 +32,7 @@ export {
   cssColor,
   cssLength,
 } from "./core/fields";
-export { Registry, createRegistry, sectionAllowsBlock, sectionAcceptsBlocks } from "./core/registry";
+export { Registry, createRegistry, sectionAllowsBlock, sectionAcceptsBlocks, blockListMatches } from "./core/registry";
 export {
   renderDocument,
   renderSection,

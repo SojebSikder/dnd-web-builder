@@ -10,6 +10,20 @@ import { renderField } from "./fields";
 const GROUP_LABELS: Record<FieldGroup, string> = { content: "Content", style: "Style", advanced: "Advanced" };
 const GROUP_ORDER: FieldGroup[] = ["content", "style", "advanced"];
 
+/** "Add block…" options: grouped by block `category` (optgroups) when any block has one. */
+function blockOptions(blocks: BlockDefinition[]): HTMLElement[] {
+  const option = (b: BlockDefinition) =>
+    h("option", { attrs: { value: b.type }, text: `${b.icon ? `${b.icon}  ` : ""}${b.label}` });
+  if (!blocks.some((b) => b.category)) return blocks.map(option);
+  const byCat = new Map<string, BlockDefinition[]>();
+  for (const b of blocks) {
+    const c = b.category ?? "Other";
+    if (!byCat.has(c)) byCat.set(c, []);
+    byCat.get(c)!.push(b);
+  }
+  return [...byCat].map(([cat, defs]) => h("optgroup", { attrs: { label: cat } }, defs.map(option)));
+}
+
 interface FieldRow {
   field: FieldSchema;
   row: HTMLElement;
@@ -268,7 +282,7 @@ export class SettingsPanel {
       "select",
       { class: "wbe-input wbe-select", attrs: { "aria-label": "Add block" } },
       h("option", { attrs: { value: "" }, text: "Add block…" }),
-      blocks.map((b) => h("option", { attrs: { value: b.type }, text: `${b.icon ? `${b.icon}  ` : ""}${b.label}` })),
+      blockOptions(blocks),
     );
     selectEl.addEventListener("change", () => {
       const type = selectEl.value;

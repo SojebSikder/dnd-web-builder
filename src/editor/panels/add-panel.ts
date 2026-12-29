@@ -1,8 +1,24 @@
-import { sectionAllowsBlock } from "../../core/registry";
+import { blockListMatches, sectionAllowsBlock } from "../../core/registry";
 import type { BlockDefinition, SectionDefinition } from "../../core/types";
 import { canAcceptBlock, findBlock } from "../state/operations";
 import type { DragPayload, EditorHost } from "../types";
 import { h, icon } from "../ui/dom";
+
+/** Category heading of definitions without a `category`. */
+const UNCATEGORIZED = "Other";
+
+/** Definitions by `category`, in first-seen order. */
+function groupByCategory<T extends SectionDefinition | BlockDefinition>(
+  defs: T[],
+): Map<string, T[]> {
+  const byCat = new Map<string, T[]>();
+  for (const d of defs) {
+    const c = d.category ?? UNCATEGORIZED;
+    if (!byCat.has(c)) byCat.set(c, []);
+    byCat.get(c)!.push(d);
+  }
+  return byCat;
+}
 
 /** "Add" tab: searchable, categorised sections and blocks; click to add, drag onto the canvas. */
 export class AddPanel {
@@ -73,12 +89,7 @@ export class AddPanel {
     const blocks = this.blocksForTemplate().filter(match);
     this.list.textContent = "";
 
-    const byCat = new Map<string, SectionDefinition[]>();
-    for (const s of sections) {
-      const c = s.category ?? "Other";
-      if (!byCat.has(c)) byCat.set(c, []);
-      byCat.get(c)!.push(s);
-    }
+    const byCat = groupByCategory(sections);
     if (sections.length)
       this.list.append(
         h("div", { class: "wbe-add__heading", text: "Sections" }),
@@ -103,12 +114,33 @@ export class AddPanel {
       this.list.append(
         h("div", { class: "wbe-add__heading", text: "Blocks" }),
         this.note,
-        h(
-          "div",
-          { class: "wbe-add__grid" },
-          blocks.map((b) => this.item("block", b, true)),
-        ),
       );
+      // grouped by category like sections; without any category, one plain grid
+      const blockCats = groupByCategory(blocks);
+      if (blockCats.size === 1 && blockCats.has(UNCATEGORIZED)) {
+        this.list.append(
+          h(
+            "div",
+            { class: "wbe-add__grid" },
+            blocks.map((b) => this.item("block", b, true)),
+          ),
+        );
+      } else {
+        for (const [cat, defs] of blockCats) {
+          this.list.append(
+            h(
+              "div",
+              { class: "wbe-add__group" },
+              h("div", { class: "wbe-add__category", text: cat }),
+              h(
+                "div",
+                { class: "wbe-add__grid" },
+                defs.map((b) => this.item("block", b, true)),
+              ),
+            ),
+          );
+        }
+      }
     } else {
       this.note = null;
     }
@@ -128,10 +160,12 @@ export class AddPanel {
   private blocksForTemplate(): BlockDefinition[] {
     const reg = this.host.registry;
     const listed = (defs: SectionDefinition[]) =>
-      new Set(defs.flatMap((d) => (Array.isArray(d.allowedBlocks) ? d.allowedBlocks : [])));
+      defs.flatMap((d) => (Array.isArray(d.allowedBlocks) ? d.allowedBlocks : []));
     const here = listed(reg.sections(this.host.options.template));
     const anywhere = listed(reg.sections());
-    return reg.blocks().filter((b) => here.has(b.type) || !anywhere.has(b.type));
+    return reg
+      .blocks()
+      .filter((b) => blockListMatches(here, b.type) || !blockListMatches(anywhere, b.type));
   }
 
   /**

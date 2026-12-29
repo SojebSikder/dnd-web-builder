@@ -126,7 +126,10 @@ export interface BlockDefinition extends BaseDefinition {
 }
 
 export interface SectionDefinition extends BaseDefinition {
-  /** default "none" */
+  /**
+   * default "none". List entries ending in `*` are prefix patterns: `"promo:*"` accepts every block
+   * whose type starts with `promo:` (e.g. block types registered at runtime).
+   */
   allowedBlocks?: string[] | "*" | "none";
   maxBlocks?: number;
   /** added when inserted from the chooser */
