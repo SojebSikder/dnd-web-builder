@@ -105,12 +105,14 @@ export function parseVideoUrl(url: unknown): VideoSource {
 }
 
 /** Responsive 16:9 video embed (YouTube / Vimeo / video file). */
-export function videoEmbed(url: unknown, title: unknown, ctx: RenderContext): string {
+export function videoEmbed(url: unknown, title: unknown, ctx: RenderContext, opts: { autoplay?: boolean } = {}): string {
   const v = parseVideoUrl(url);
   if (!v) return mediaPlaceholder(ctx, "Paste a YouTube, Vimeo or .mp4 URL", "wb-video__placeholder");
   const t = escapeAttr(str(title, "Video") || "Video");
   if (v.kind === "file") {
-    return `<div class="wb-video"><video src="${escapeAttr(v.src)}" controls playsinline preload="metadata" title="${t}"></video></div>`;
+    // autoplay: silent looping background-style video (browsers only autoplay muted video)
+    const attrs = opts.autoplay ? "autoplay muted loop playsinline" : 'controls playsinline preload="metadata"';
+    return `<div class="wb-video"><video src="${escapeAttr(v.src)}" ${attrs} title="${t}"></video></div>`;
   }
   return (
     `<div class="wb-video"><iframe src="${escapeAttr(v.embed)}" title="${t}" loading="lazy" ` +
