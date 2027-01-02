@@ -205,10 +205,11 @@
 .wb-hero--adapt > .wb-hero__placeholder { position: relative; min-height: 420px; grid-area: 1 / 1; }
 .wb-hero--adapt > .wb-hero__content { grid-area: 1 / 1; align-self: center; }
 
-.wb-hero__media--mobile { display: none; }
+/* .wb-page-scoped so it outranks `.wb-page img { display: block }` (otherwise the phone image shows on desktop) */
+.wb-page .wb-hero__media--mobile { display: none; }
 @container wb-page (max-width: 559px) {
   .wb-hero--has-mobile-media > .wb-hero__media--desktop { display: none; }
-  .wb-hero--has-mobile-media > .wb-hero__media--mobile { display: block; }
+  .wb-page .wb-hero--has-mobile-media > .wb-hero__media--mobile { display: block; }
   .wb-hero:not(.wb-hero--adapt) { min-height: 360px; }
   .wb-hero--small:not(.wb-hero--adapt) { min-height: 260px; }
   .wb-hero__content { padding-block: 48px; }
