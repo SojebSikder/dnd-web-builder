@@ -227,3 +227,40 @@ describe("new blocks escape their content", () => {
     expect(html).toContain('aria-label="5 out of 5 stars"');
   });
 });
+
+describe("hero mobile options", () => {
+  const hero = (settings: Record<string, unknown>): SectionNode => ({ id: "h", type: "hero", version: 2, settings, blocks: [] });
+
+  it("adds a phone image, focal point, stacked layout and adaptive height", () => {
+    const html = renderDocument(
+      {
+        version: 1,
+        order: ["h"],
+        sections: {
+          h: hero({
+            image: "https://example.com/wide.jpg",
+            mobileImage: "https://example.com/tall.jpg",
+            imagePosition: "top",
+            mobileLayout: "stack",
+            height: "adapt",
+          }),
+        },
+      } as PageDocument,
+      registry,
+    );
+    expect(html).toContain("wb-hero--adapt");
+    expect(html).toContain("wb-hero--mobile-stack");
+    expect(html).toContain("wb-hero--has-mobile-media");
+    expect(html).toContain('src="https://example.com/tall.jpg"');
+    expect(html).toContain("object-position: top");
+  });
+
+  it("ignores the mobile options without a background image", () => {
+    const html = renderDocument(
+      { version: 1, order: ["h"], sections: { h: hero({ mobileImage: "https://example.com/tall.jpg", mobileLayout: "stack" }) } } as PageDocument,
+      registry,
+    );
+    expect(html).not.toContain("tall.jpg");
+    expect(html).not.toContain("wb-hero--mobile-stack");
+  });
+});

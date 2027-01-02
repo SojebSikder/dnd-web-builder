@@ -199,6 +199,33 @@
 .wb-hero--align-right .wb-hero__content :where(.wb-heading, .wb-richtext, .wb-form--inline) { margin-left: auto; }
 .wb-hero--align-center .wb-actions { justify-content: center; }
 
+/* "Adapt to image": the image sets the height (shown whole), the content sits on top of it */
+.wb-hero--adapt { display: grid; min-height: 0; }
+.wb-hero--adapt > .wb-hero__media { position: relative; height: auto; grid-area: 1 / 1; }
+.wb-hero--adapt > .wb-hero__placeholder { position: relative; min-height: 420px; grid-area: 1 / 1; }
+.wb-hero--adapt > .wb-hero__content { grid-area: 1 / 1; align-self: center; }
+
+.wb-hero__media--mobile { display: none; }
+@container wb-page (max-width: 559px) {
+  .wb-hero--has-mobile-media > .wb-hero__media--desktop { display: none; }
+  .wb-hero--has-mobile-media > .wb-hero__media--mobile { display: block; }
+  .wb-hero:not(.wb-hero--adapt) { min-height: 360px; }
+  .wb-hero--small:not(.wb-hero--adapt) { min-height: 260px; }
+  .wb-hero__content { padding-block: 48px; }
+
+  /* "Image above text": the whole image, then the content on the page background */
+  .wb-hero--mobile-stack { display: flex; flex-direction: column; align-items: stretch; color: inherit; background: transparent; }
+  .wb-hero.wb-hero--mobile-stack { min-height: 0; }
+  .wb-hero--mobile-stack > .wb-hero__media { position: relative; height: auto; z-index: auto; grid-area: auto; }
+  .wb-hero--mobile-stack > .wb-hero__overlay { display: none; }
+  .wb-hero--mobile-stack > .wb-hero__content { padding-block: 32px; grid-area: auto; }
+  .wb-hero--mobile-stack .wb-richtext--muted,
+  .wb-hero--mobile-stack .wb-hero__subheading { color: var(--wb-color-muted); }
+  .wb-hero.wb-hero--mobile-stack .wb-eyebrow { color: var(--wb-color-muted); opacity: 1; }
+  .wb-hero--mobile-stack .wb-button--primary { background: var(--wb-color-primary); color: var(--wb-color-on-primary); }
+  .wb-hero--mobile-stack .wb-button--secondary { color: var(--wb-color-text); }
+}
+
 /* ---------- image with text ---------- */
 
 .wb-image-with-text {

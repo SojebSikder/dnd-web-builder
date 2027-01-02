@@ -18,6 +18,39 @@ export const heroSection: SectionDefinition = {
     { key: "image", label: "Background image", type: "image" },
     { key: "imageAlt", label: "Image alt text", type: "text", visibleIf: (s) => !!s.image },
     {
+      key: "mobileImage",
+      label: "Mobile image",
+      type: "image",
+      help: "Optional. Shown on phones instead of the background image (use a portrait crop)",
+      visibleIf: (s) => !!s.image,
+    },
+    {
+      key: "imagePosition",
+      label: "Image focal point",
+      type: "select",
+      default: "center",
+      help: "The part of the image kept in view when it is cropped",
+      visibleIf: (s) => !!s.image,
+      options: [
+        { label: "Center", value: "center" },
+        { label: "Top", value: "top" },
+        { label: "Bottom", value: "bottom" },
+        { label: "Left", value: "left" },
+        { label: "Right", value: "right" },
+      ],
+    },
+    {
+      key: "mobileLayout",
+      label: "Mobile layout",
+      type: "select",
+      default: "overlay",
+      visibleIf: (s) => !!s.image,
+      options: [
+        { label: "Text over image (image is cropped)", value: "overlay" },
+        { label: "Image above text (full image)", value: "stack" },
+      ],
+    },
+    {
       key: "overlayOpacity",
       label: "Overlay opacity",
       type: "range",
@@ -37,7 +70,9 @@ export const heroSection: SectionDefinition = {
         { label: "Small", value: "small" },
         { label: "Medium", value: "medium" },
         { label: "Large", value: "large" },
+        { label: "Adapt to image", value: "adapt" },
       ],
+      help: "Adapt to image shows the whole image at its own aspect ratio",
     },
     {
       key: "alignment",
@@ -72,16 +107,31 @@ export const heroSection: SectionDefinition = {
   },
   render(section, ctx) {
     const s = section.settings;
-    const height = pick(s.height, ["small", "medium", "large"] as const, "medium");
+    const height = pick(s.height, ["small", "medium", "large", "adapt"] as const, "medium");
     const align = pick(s.alignment, ["left", "center", "right"] as const, "center");
+    const position = pick(s.imagePosition, ["center", "top", "bottom", "left", "right"] as const, "center");
+    const mobileLayout = pick(s.mobileLayout, ["overlay", "stack"] as const, "overlay");
     // the first section of the page is above the fold: load its image eagerly with high priority
     const eager = (ctx.sectionIndex ?? 1) === 0;
-    const media = img(s.image, s.imageAlt, { className: "wb-hero__media", eager, sizes: "100vw" });
+    const style = position === "center" ? undefined : `object-position: ${position}`;
+    const media = img(s.image, s.imageAlt, { className: "wb-hero__media wb-hero__media--desktop", eager, sizes: "100vw", style });
+    // a separate phone image: toggled by a container query (so the editor's mobile preview shows it too)
+    const mobile = media ? img(s.mobileImage, s.imageAlt, { className: "wb-hero__media wb-hero__media--mobile", sizes: "100vw", style }) : "";
     const opacity = num(s.overlayOpacity, 0, 90, 40) / 100;
     const hasMedia = !!media;
+    const cls = [
+      "wb-hero",
+      `wb-hero--${height}`,
+      `wb-hero--align-${align}`,
+      hasMedia ? "wb-hero--has-media" : "",
+      mobile ? "wb-hero--has-mobile-media" : "",
+      hasMedia && mobileLayout === "stack" ? "wb-hero--mobile-stack" : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
     return (
-      `<div class="wb-hero wb-hero--${height} wb-hero--align-${align}${hasMedia ? " wb-hero--has-media" : ""}">` +
-      (media || mediaPlaceholder(ctx, "Add a background image", "wb-hero__placeholder")) +
+      `<div class="${cls}">` +
+      (media ? media + mobile : mediaPlaceholder(ctx, "Add a background image", "wb-hero__placeholder")) +
       (hasMedia ? `<div class="wb-hero__overlay" style="opacity: ${escapeAttr(opacity)}"></div>` : "") +
       `<div class="wb-container wb-hero__content">${flow(ctx, section, align)}</div></div>`
     );
