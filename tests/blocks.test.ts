@@ -234,7 +234,7 @@ describe("hero mobile options", () => {
   it("adds a phone image, focal point, stacked layout and adaptive height", () => {
     const html = renderDocument(
       {
-        version: 1,
+        version: 2,
         order: ["h"],
         sections: {
           h: hero({
@@ -257,7 +257,7 @@ describe("hero mobile options", () => {
 
   it("ignores the mobile options without a background image", () => {
     const html = renderDocument(
-      { version: 1, order: ["h"], sections: { h: hero({ mobileImage: "https://example.com/tall.jpg", mobileLayout: "stack" }) } } as PageDocument,
+      { version: 2, order: ["h"], sections: { h: hero({ mobileImage: "https://example.com/tall.jpg", mobileLayout: "stack" }) } } as PageDocument,
       registry,
     );
     expect(html).not.toContain("tall.jpg");
